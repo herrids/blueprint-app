@@ -1,58 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Agent App Blueprint
 
-## Authentication
+This blueprint is designed specifically as a starting point for **Agent-Based App Development**. It provides a robust, pre-configured Next.js foundation so your AI agents can hit the ground running without worrying about boilerplate setup.
 
-This project includes a complete authentication blueprint using [NextAuth.js](https://authjs.dev/) and [shadcn/ui](https://ui.shadcn.com/).
+## Why use this Blueprint?
 
-### Features
+When pairing with an AI Developer Agent, setting up core infrastructure can be tedious and prone to configuration errors. This blueprint solves that by providing:
 
-- **Login & Register Pages**: Pre-built forms using `shadcn` components.
-- **Form Validation**: Client-side validation with `zod` and `react-hook-form`.
-- **Protected Routes**: Middleware (using `proxy.ts`) to handle authentication redirects.
-- **Session Management**: `SessionProvider` configured in the root layout.
-- **Mock Credentials**: For testing, use:
-  - **Email**: `user@example.com`
-  - **Password**: `password123`
+- **Pre-configured Authentication**: NextAuth.js and shadcn/ui login/registration flows are already wired up, including Prisma database integration.
+- **Dynamic Theming & Typography**: A central `config/site.ts` allows agents to instantly change the entire look and feel of the app using string-based Google Fonts and color hex codes, completely avoiding CSS/SASS complexity.
+- **UI Component Library**: Integration with `shadcn/ui` gives your agent access to a vast library of accessible, customizable components out of the box.
+- **Modern Stack**: Built on Next.js 16 (App Router), React, Tailwind CSS, and TypeScript.
 
-### Environment Setup
+## For the Agent
 
-Ensure you have an `AUTH_SECRET` in your `.env` file:
-
-```env
-AUTH_SECRET="your-secret-key"
-```
+To customize the app's appearance, refer to `config/site.ts`. You can change the primary colors, background, foreground, border radius, and typography (via string names like "Inter", "Roboto", "Fira Code", etc.) directly in that file. `app/layout.tsx` is already configured to read and apply these settings dynamically.
 
 ## Getting Started
 
-First, run the development server:
+First, install dependencies:
+
+```bash
+npm install
+```
+
+Ensure you have your environment variables set up, particularly your `AUTH_SECRET` and database URLs:
+
+```env
+AUTH_SECRET="your-secret-key"
+DATABASE_URL="postgresql://user:password@localhost:5432/mydb"
+```
+
+Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result. The application comes with protected routes and server-side session management built-in.

@@ -5,19 +5,17 @@ import { z } from "zod";
 vi.mock("openai", () => {
   return {
     default: class {
-      chat = {
-        completions: {
-          parse: vi.fn(),
-        },
+      responses = {
+        parse: vi.fn(),
       };
     },
   };
 });
 
-// Mock zodResponseFormat
+// Mock zodTextFormat
 vi.mock("openai/helpers/zod", () => {
   return {
-    zodResponseFormat: vi.fn().mockImplementation((schema, name, options) => ({
+    zodTextFormat: vi.fn().mockImplementation((schema, name, options) => ({
       type: "json_schema",
       json_schema: {
         name,
@@ -29,11 +27,11 @@ vi.mock("openai/helpers/zod", () => {
 });
 
 import { getStructuredCompletion, ai, defaultModel } from "./ai";
-import { zodResponseFormat } from "openai/helpers/zod";
+import { zodTextFormat } from "openai/helpers/zod";
 
 describe("getStructuredCompletion", () => {
   // Access the mock function through the exported instance
-  const mockParse = ai.chat.completions.parse as unknown as ReturnType<typeof vi.fn>;
+  const mockParse = ai.responses.parse as unknown as ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -45,30 +43,25 @@ describe("getStructuredCompletion", () => {
     });
 
     const mockResponse = {
-      choices: [
-        {
-          message: {
-            parsed: {
-              summary: "A summary.",
-            },
-            refusal: null,
-          },
-        },
-      ],
+      output: [],
+      output_parsed: {
+        summary: "A summary.",
+      },
     };
 
     mockParse.mockResolvedValue(mockResponse);
 
-    const messages = [{ role: "user", content: "Summarize." }];
-    // @ts-expect-error - OpenAI types are complex to mock perfectly
-    await getStructuredCompletion(messages, schema);
+    const input = [{ role: "user" as const, content: "Summarize." }];
+    await getStructuredCompletion(input, schema);
 
     expect(mockParse).toHaveBeenCalledWith(expect.objectContaining({
       model: defaultModel,
-      messages: messages,
-      response_format: expect.objectContaining({
-        json_schema: expect.objectContaining({
-          name: "response",
+      input: input,
+      text: expect.objectContaining({
+        format: expect.objectContaining({
+          json_schema: expect.objectContaining({
+            name: "response",
+          }),
         }),
       }),
     }));
@@ -80,23 +73,16 @@ describe("getStructuredCompletion", () => {
     });
 
     const mockResponse = {
-      choices: [
-        {
-          message: {
-            parsed: {
-              rating: 5,
-            },
-            refusal: null,
-          },
-        },
-      ],
+      output: [],
+      output_parsed: {
+        rating: 5,
+      },
     };
 
     mockParse.mockResolvedValue(mockResponse);
 
-    const messages = [{ role: "user", content: "Rate this." }];
-    // @ts-expect-error - OpenAI types are complex to mock perfectly
-    await getStructuredCompletion(messages, schema, {
+    const input = [{ role: "user" as const, content: "Rate this." }];
+    await getStructuredCompletion(input, schema, {
       model: "custom-model",
       name: "custom_schema",
       description: "A custom description",
@@ -104,17 +90,19 @@ describe("getStructuredCompletion", () => {
 
     expect(mockParse).toHaveBeenCalledWith(expect.objectContaining({
       model: "custom-model",
-      messages: messages,
-      response_format: expect.objectContaining({
-        json_schema: expect.objectContaining({
-          name: "custom_schema",
-          description: "A custom description",
+      input: input,
+      text: expect.objectContaining({
+        format: expect.objectContaining({
+          json_schema: expect.objectContaining({
+            name: "custom_schema",
+            description: "A custom description",
+          }),
         }),
       }),
     }));
 
-    // Check if zodResponseFormat was called correctly
-    expect(zodResponseFormat).toHaveBeenCalledWith(
+    // Check if zodTextFormat was called correctly
+    expect(zodTextFormat).toHaveBeenCalledWith(
       schema,
       "custom_schema",
       { description: "A custom description" }
@@ -127,23 +115,46 @@ describe("getStructuredCompletion", () => {
     });
 
     const mockResponse = {
-      choices: [
+      output: [
         {
-          message: {
-            parsed: null,
-            refusal: "I cannot answer that.",
-          },
+          type: "message",
+          role: "assistant",
+          content: [
+            {
+              type: "refusal",
+              refusal: "I cannot answer that.",
+            },
+          ],
         },
       ],
+      output_parsed: null,
     };
 
     mockParse.mockResolvedValue(mockResponse);
 
-    const messages = [{ role: "user", content: "Tell me something bad." }];
+    const input = [{ role: "user" as const, content: "Tell me something bad." }];
 
-    // @ts-expect-error - OpenAI types are complex to mock perfectly
-    await expect(getStructuredCompletion(messages, schema)).rejects.toThrow(
+    await expect(getStructuredCompletion(input, schema)).rejects.toThrow(
       "Model refused to generate structured output: I cannot answer that."
+    );
+  });
+
+  it("should throw error when parsing fails", async () => {
+    const schema = z.object({
+      answer: z.string(),
+    });
+
+    const mockResponse = {
+      output: [],
+      output_parsed: null,
+    };
+
+    mockParse.mockResolvedValue(mockResponse);
+
+    const input = [{ role: "user" as const, content: "Tell me something." }];
+
+    await expect(getStructuredCompletion(input, schema)).rejects.toThrow(
+      "Failed to parse structured output"
     );
   });
 });

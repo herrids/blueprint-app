@@ -14,24 +14,37 @@ export const ai = new OpenAI({
   baseURL: baseURL,
 });
 
+export const defaultModel = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini";
+
 /**
  * Generates a structured completion using the OpenAI SDK and Zod schema.
  *
  * @param messages The messages to send to the model.
  * @param responseSchema The Zod schema to validate the response against.
- * @param model The model to use (default: "openai/gpt-4o-mini").
+ * @param options Configuration options for the completion.
+ * @param options.model The model to use (default: process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini").
+ * @param options.name The name of the schema for the structured output (default: "response").
+ * @param options.description The description of the schema for the structured output.
  * @returns The parsed response data.
  */
 export async function getStructuredCompletion<T extends z.ZodTypeAny>(
   messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[],
   responseSchema: T,
-  model: string = "openai/gpt-4o-mini"
+  options: {
+    model?: string;
+    name?: string;
+    description?: string;
+  } = {}
 ): Promise<z.infer<T>> {
   try {
     const completion = await ai.chat.completions.parse({
-      model: model,
+      model: options.model || defaultModel,
       messages: messages,
-      response_format: zodResponseFormat(responseSchema, "response"),
+      response_format: zodResponseFormat(
+        responseSchema,
+        options.name || "response",
+        { description: options.description }
+      ),
     });
 
     const message = completion.choices[0].message;
